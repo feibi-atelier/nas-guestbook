@@ -1,0 +1,7 @@
+/data/
+*.db
+*.db-wal
+*.db-shm
+*.xdb
+/nas-guestbook
+dist/

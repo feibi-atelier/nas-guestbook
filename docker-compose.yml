@@ -1,0 +1,35 @@
+# 访客簿 NasGuestbook —— 极空间部署示例
+# 1. 把镜像名里的 yourname 换成你的 GitHub 用户名（全小写）。
+# 2. ADDR 换成极空间的局域网 IP，面板只在家里能打开，不要暴露公网。
+# 3. PASSWORD 和 MCP_TOKEN 改成你自己的强密码/随机串。
+# 4. qB 的 BT 端口挂 docker.sock 后自动从容器环境变量识别，不用手动填。
+services:
+  nas-guestbook:
+    image: ghcr.io/feibi-atelier/nas-guestbook:latest
+    container_name: nas-guestbook
+    restart: unless-stopped
+    network_mode: host
+    privileged: true  # 极空间不认 cap_add，抓包需要特权模式
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    environment:
+      ADDR: "192.168.1.100:18088"
+      PASSWORD: "change-me-strong-password"
+      MCP_TOKEN: "change-me-random-token"
+      # QB_PORTS: "57777"   # 可选补充，自动识别不到时再填
+      # NOTIFY_WEBHOOK_URL: "http://127.0.0.1:18089/notify"
+      # NOTIFY_TOKEN: "改成随机串"
+      # NOTIFY_UPLOAD_MB: "10240"
+      # IFACE: "eth0"          # 留空自动选默认路由网卡，选错时再填
+      # SERVICE_PORTS: "8443=酒馆,3000=New API"   # 自定义端口名
+      RETENTION_MINUTE_DAYS: "7"
+      RETENTION_HOUR_DAYS: "365"
+      RETENTION_DAY_DAYS: "365"
+      MAX_DB_MB: "1024"
+      TZ: "Asia/Shanghai"
+    volumes:
+      - ./data:/data
+      # 可选：挂 docker.sock 后面板能把端口对应到容器名（如 3000 显示为 new-api）。
+      # 程序只读容器列表，不做任何写操作；不想给就删掉这一行。
+      - /var/run/docker.sock:/var/run/docker.sock:ro

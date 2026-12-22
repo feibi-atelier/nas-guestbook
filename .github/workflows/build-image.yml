@@ -1,0 +1,76 @@
+name: Build and push image
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute lowercase image name
+        id: img
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nas-guestbook" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Smoke test image
+        run: |
+          docker build -t nas-guestbook:smoke .
+          docker run -d --name gb-smoke -e DISABLE_CAPTURE=1 -e ADDR=0.0.0.0:18088 -p 18088:18088 nas-guestbook:smoke
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:18088/ >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:18088/ | head -c 200; echo
+          docker logs gb-smoke
+          docker rm -f gb-smoke
+
+      - name: Simulate 3 days (old vs new memory)
+        run: |
+          mkdir -p /tmp/sim-old /tmp/sim-new
+          python3 scripts/seed_sim.py /tmp/sim-old/guestbook.db
+          cp /tmp/sim-old/guestbook.db /tmp/sim-new/guestbook.db
+          ls -lh /tmp/sim-old/guestbook.db
+          docker pull ghcr.io/feibi-atelier/nas-guestbook:latest || true
+          measure() {
+            name=$1; image=$2; dir=$3
+            docker run -d --name $name -e DISABLE_CAPTURE=1 -e ADDR=0.0.0.0:18088 -p 18088:18088 -v $dir:/data $image
+            for i in $(seq 1 30); do curl -fs http://127.0.0.1:18088/ >/dev/null && break; sleep 1; done
+            for i in $(seq 1 50); do curl -fs "http://127.0.0.1:18088/api/overview?days=7&qb=0" >/dev/null; done
+            echo "== $name ($image) =="
+            stats=$(docker stats --no-stream --format '{{.Name}} mem={{.MemUsage}} cpu={{.CPUPerc}}' $name)
+            echo "$stats"
+            echo "::notice title=sim-$name::$stats"
+            docker rm -f $name
+          }
+          measure gb-old ghcr.io/feibi-atelier/nas-guestbook:latest /tmp/sim-old
+          measure gb-new nas-guestbook:smoke /tmp/sim-new
+
+      - name: Build and push (amd64 + arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: |
+            VERSION=${{ github.ref_name }}-${{ github.sha }}
+          tags: |
+            ${{ steps.img.outputs.name }}:latest
+            ${{ steps.img.outputs.name }}:${{ github.ref_name }}
+            ${{ steps.img.outputs.name }}:sha-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
