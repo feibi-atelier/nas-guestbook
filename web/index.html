@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>访客簿 · NasGuestbook</title>
+<style>
+:root{--bg:#0b1116;--panel:#121b22;--panel2:#16222b;--line:#223140;--text:#e8f1f5;--muted:#8aa3b2;--accent:#2dd4bf;--up:#f5b84c;--down:#5aa9e6;--bad:#f26d6d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 18px 60px}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between;margin-bottom:16px}
+h1{font-size:26px;margin:0;letter-spacing:.02em}h1 .en{color:var(--accent);font-size:15px;font-weight:600;margin-left:8px}
+.sub{color:var(--muted);margin-top:2px;font-size:13px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--muted);padding:8px 14px;cursor:pointer;font-size:14px}
+.seg button.on{background:var(--accent);color:#06231f;font-weight:700}
+.toggle,.btn{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:14px;text-decoration:none}
+.toggle.on{border-color:var(--accent);color:var(--accent)}
+nav{display:flex;gap:6px;margin:6px 0 16px;flex-wrap:wrap}
+nav button{background:none;border:1px solid transparent;color:var(--muted);padding:7px 14px;border-radius:999px;cursor:pointer;font-size:15px}
+nav button.on{color:var(--text);background:var(--panel2);border-color:var(--line)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card .label{color:var(--muted);font-size:13px}.card .value{font-size:28px;font-weight:750;margin:4px 0 2px}
+.card .hint{color:var(--muted);font-size:12px}.bad{color:var(--bad)}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-bottom:12px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.panel h2{font-size:16px;margin:0 0 4px}.panel .note{color:var(--muted);font-size:12px;margin-bottom:12px}
+.bar-row{display:grid;grid-template-columns:110px 1fr 130px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #1a2833;font-size:14px}
+.bar-row:last-child{border-bottom:0}.bar{height:8px;background:#1a2833;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.bar-row .num{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{color:var(--muted);text-align:left;font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 6px;border-bottom:1px solid #1a2833;vertical-align:top}
+tr.clickable{cursor:pointer}tr.clickable:hover td{background:#16222b}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--muted)}
+.tag.visitor{color:var(--accent);border-color:#1f4d46}.tag.qb{color:var(--up);border-color:#57431d}.tag.scan{color:var(--bad);border-color:#5c2b2b}
+input[type=search]{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 12px;min-width:240px;font-size:14px}
+.hidden{display:none}.muted{color:var(--muted)}svg{width:100%;height:180px;display:block}
+#detail{margin-top:12px}.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.kv div{background:var(--panel2);border-radius:10px;padding:10px}.kv .label{color:var(--muted);font-size:12px}.kv .value{font-size:18px;font-weight:700}
+footer{color:var(--muted);font-size:12px;margin-top:18px}
+
+/* 01 constructivist theme */
+:root{--bg:#E9E4D8;--panel:#fff;--panel2:#F2EFE9;--line:#14181A;--text:#14181A;--muted:#5c666b;--accent:#159A8C;--up:#E63A2E;--down:#159A8C;--bad:#E63A2E}
+body{background:repeating-linear-gradient(0deg,transparent 0 30px,rgba(20,24,26,.045) 30px 31px),var(--bg)}
+#themeBg{position:fixed;inset:-60px;z-index:0;overflow:hidden;display:none}
+#themeBg video,#themeBg img{width:100%;height:100%;object-fit:cover;object-position:right center;display:block}
+#themeVeil{position:fixed;inset:0;z-index:1;pointer-events:none;display:none}
+.wrap{position:relative;z-index:2;max-width:1240px;margin:0 auto;padding:22px 18px 40px}
+.card,.panel{background:rgba(255,255,255,.93)}
+.seg,.toggle,.btn,nav button{background:rgba(255,255,255,.92)}
+.sliders{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px;color:#444}
+.sliders label{display:flex;gap:6px;align-items:center}
+.sliders input[type=range]{width:110px;accent-color:#159A8C}
+.bar-row.clickable{cursor:pointer}.bar-row.clickable:hover{background:rgba(21,154,140,.08)}
+#svcDetail{margin:0 0 16px}
+h1{font-size:34px}h1 .en{color:#E63A2E;font-family:monospace;letter-spacing:2px}
+.brand .x{font-size:22px;font-weight:900}.brand .z{color:#E63A2E;font-size:40px;font-weight:900;font-family:monospace;line-height:1}
+.brand .en2{font-size:11px;letter-spacing:3px}.brand .xxx{color:#159A8C;letter-spacing:8px}
+.card,.panel{border:2px solid #14181A;border-radius:0;box-shadow:6px 6px 0 #159A8C}
+.panel{box-shadow:6px 6px 0 #14181A;overflow-x:auto}
+.card .value{font-family:monospace}
+.seg,.toggle,.btn{border:2px solid #14181A;border-radius:0;background:#fff;color:#14181A}
+.seg button{color:#5c666b}.seg button.on{background:#14181A;color:#F2EFE9}
+.toggle.on{border-color:#E63A2E;color:#E63A2E}
+nav button{border:2px solid #14181A;border-radius:0;background:#fff;color:#14181A}
+nav button.on{background:#14181A;color:#F2EFE9;box-shadow:4px 4px 0 #E63A2E;border-color:#14181A}
+.bar{background:#E3DED2;border-radius:0}.bar i{background:repeating-linear-gradient(90deg,#159A8C 0 10px,transparent 10px 13px);border-radius:0}
+.bar-row{border-bottom:1px solid #E3DED2}
+th{color:#F2EFE9;background:#14181A}td{border-top:1px solid #E3DED2}
+tr.clickable:hover td{background:#F2EFE9}
+.tag{border-radius:0;border-color:#14181A;color:#5c666b}
+.tag.visitor{color:#159A8C;border-color:#159A8C}.tag.lan{color:#14181A;border-color:#159A8C;background:#DFF3F0}.tag.container{color:#8a6d00;border-color:#c9a227}.tag.qb{color:#14181A}.tag.scan{color:#E63A2E;border-color:#E63A2E}
+input[type=search]{border:2px solid #14181A;border-radius:0;background:#fff;color:#14181A}
+.kv div{background:#F2EFE9;border-radius:0;border:1px solid #14181A}
+.eq{display:flex;gap:3px;align-items:flex-end;height:30px;width:340px;max-width:100%;margin-top:14px}
+.eq i{flex:1;background:#159A8C;min-height:3px;animation:eq 1.1s ease-in-out infinite alternate}
+.eq i:nth-child(5n){background:#E63A2E}
+@keyframes eq{from{height:16%}to{height:96%}}
+@media(prefers-reduced-motion:reduce){.eq i{animation:none}}
+</style>
+</head>
+<body>
+<div id="themeBg"></div><div id="themeVeil"></div>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <div class="x">✕</div><div class="z">01</div><div class="en2">NAS GUESTBOOK</div><div class="xxx">✕✕✕</div>
+    <h1>访客簿<span class="en">01</span></h1>
+    <div class="sub">谁访问过这台 NAS · 历史可查 · 国家整理 · <span id="capture">采集状态…</span></div>
+  </div>
+  <div class="controls">
+    <div class="seg" id="range">
+      <button data-days="1" class="on">今天</button><button data-days="7">7 天</button>
+      <button data-days="30">30 天</button><button data-days="365">1 年</button>
+    </div>
+    <button class="toggle" id="qbToggle">含 qB 对端</button>
+    <a class="btn" id="exportBtn" href="/api/export.csv?days=1">导出 CSV</a>
+    <button class="btn" id="themeBtn" type="button">上传主题</button><input type="file" id="themeFile" accept="video/mp4,video/webm,image/jpeg,image/png,image/webp" hidden>
+    <button class="btn hidden" id="themeDel">删除主题</button>
+    <span class="sliders hidden" id="themeSliders">
+      <label>虚化 <input type="range" id="blurRange" min="0" max="30" step="1" value="6"></label>
+      <label>背景浓度 <input type="range" id="opacityRange" min="0" max="100" step="1" value="55"></label>
+    </span>
+  </div>
+<div class="eq" id="eq"></div>
+</header>
+
+<nav id="tabs">
+  <button data-tab="overview" class="on">概览</button>
+  <button data-tab="ips">访客 IP</button>
+  <button data-tab="countries">国家地区</button>
+  <button data-tab="services">服务端口</button>
+  <button data-tab="current">当前连接</button>
+</nav>
+
+<div class="panel hidden" id="svcDetail"></div>
+<section id="tab-overview">
+  <div class="cards" id="cards"></div>
+  <div class="panel" style="margin-bottom:12px">
+    <h2>流量曲线</h2><div class="note">公网上传红色 · 公网下载葱绿 · 内网虚线 ♪</div>
+    <svg id="chart" viewBox="0 0 900 180" preserveAspectRatio="none"></svg>
+  </div>
+  <div class="grid">
+    <div class="panel"><h2>哪个国家的 IP 比较多</h2><div class="note" id="countryNote">按访客 IP 数排序</div><div id="topCountries"></div></div>
+    <div class="panel"><h2>访问了哪些服务</h2><div class="note">按本地端口归类，含内网与全部容器，qB 单独算</div><div id="topServices"></div></div>
+  </div>
+  <div class="panel"><h2>记录保留</h2><div class="note" id="retention">—</div></div>
+</section>
+
+<section id="tab-ips" class="hidden">
+  <div class="controls" style="margin-bottom:12px">
+    <input type="search" id="ipSearch" placeholder="搜 IP / 前缀 / 城市 / 运营商">
+    <div class="seg" id="classSeg">
+      <button data-class="" class="on">全部</button><button data-class="visitor">访客</button>
+      <button data-class="qb">qB 对端</button><button data-class="outbound">主动外联</button>
+    </div>
+  </div>
+  <div class="panel"><table><thead><tr>
+    <th>IP</th><th>归属地</th><th>端口</th><th>上传</th><th>下载</th><th>连接</th><th>最近出现</th><th>类型</th>
+  </tr></thead><tbody id="ipRows"></tbody></table></div>
+  <div class="panel hidden" id="detail"></div>
+</section>
+
+<section id="tab-countries" class="hidden">
+  <div class="panel"><table><thead><tr><th>国家</th><th>IP 数</th><th>上传</th><th>下载</th><th>连接</th></tr></thead>
+  <tbody id="countryRows"></tbody></table></div>
+</section>
+
+<section id="tab-services" class="hidden">
+  <div class="panel"><table><thead><tr><th>服务</th><th>端口</th><th>IP 数</th><th>上传</th><th>下载</th><th>连接尝试</th></tr></thead>
+  <tbody id="serviceRows"></tbody></table></div>
+</section>
+
+<section id="tab-current" class="hidden">
+  <div class="panel"><div class="note">最近 15 分钟活跃的连接，内存快照，不落盘。</div>
+  <table><thead><tr><th>对端 IP</th><th>本地端口</th><th>协议</th><th>上传</th><th>下载</th><th>最近</th><th>类型</th></tr></thead>
+  <tbody id="currentRows"></tbody></table></div>
+</section>
+
+<footer>访客簿只记录这台 NAS 自己的流量；国家归属由离线库查询，访客 IP 不发给第三方。MCP 只读接口在 <span class="mono">/mcp</span>（需 token）。</footer>
+</div>
+
+<script>
+let days=1, includeQB=false, ipClass='', serviceNames={}, mgmtPorts=[];
+const $=id=>document.getElementById(id);
+const fmtBytes=n=>{if(n<1024)return n+' B';const u=['KB','MB','GB','TB'];let i=-1;do{n/=1024;i++}while(n>=1024&&i<3);return n.toFixed(n>=100?0:1)+' '+u[i]};
+const fmtTime=ts=>new Date(ts*1000).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const flag=code=>/^[A-Z]{2}$/.test(code)?String.fromCodePoint(...[...code].map(c=>0x1F1E6+c.charCodeAt(0)-65)):'🌐';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function getJSON(url){const r=await fetch(url);if(!r.ok)throw new Error(await r.text());return r.json()}
+
+function classTag(row){
+  const c=row.classes||row.class||'';
+  if(c.includes('qb'))return '<span class="tag qb">qB 对端</span>';
+  if(c.includes('visitor')&&(row.syns>50)&&(row.bytes_up+row.bytes_down)<1024*1024)return '<span class="tag scan">疑似扫描</span>';
+  if(c.includes('visitor'))return '<span class="tag visitor">访客</span>';
+  if(c.includes('outbound'))return '<span class="tag">主动外联</span>';
+  return '<span class="tag">'+esc(c)+'</span>';
+}
+function serviceName(port,cls,name){
+  if(name)return name;
+  if(cls==='qb')return 'qB 做种';
+  return serviceNames[port]||('端口 '+port);
+}
+function serviceTag(cls){
+  if(cls==='lan')return ' <span class="tag lan">内网</span>';
+  if(cls==='container')return ' <span class="tag container">容器 · 暂无流量</span>';
+  if(cls==='qb')return ' <span class="tag qb">qB</span>';
+  if(cls==='visitor')return ' <span class="tag visitor">访客</span>';
+  return '';
+}
+
+async function loadOverview(){
+  const d=await getJSON(`/api/overview?days=${days}&qb=${includeQB?1:0}`);
+  serviceNames=d.service_names||{}; mgmtPorts=d.mgmt_ports||[];
+  $('capture').textContent='采集：'+d.capture_status+(d.iface?'（'+d.iface+'）':'')+(d.version?' · 版本 '+d.version.replace(/-([0-9a-f]{7})[0-9a-f]+$/,'-$1'):'')+(d.docker_status?' · Docker '+d.docker_status:'');
+  const t=d.totals;
+  $('cards').innerHTML=[
+    ['公网上传 ↑',fmtBytes(t.bytes_up),'含 qB 做种 '+fmtBytes(t.qb_bytes_up||0)],
+    ['公网下载 ↓',fmtBytes(t.bytes_down),'外网发往 NAS'],
+    ['内网上传 ↑',fmtBytes(t.lan_bytes_up||0),'NAS 发往家里设备'],
+    ['内网下载 ↓',fmtBytes(t.lan_bytes_down||0),(t.lan_devices||0)+' 台家里设备'],
+    ['访客 IP',t.visitors.toLocaleString(),'主动连入的公网 IP'],
+    ['新 IP',t.new_ips.toLocaleString(),'历史上第一次出现'],
+    ['国家/地区',t.countries.toLocaleString(),'访客来源'],
+    ['管理端口尝试','<span class="'+(t.mgmt_attempts>0?'bad':'')+'">'+t.mgmt_attempts.toLocaleString()+'</span>','SSH / SMB / 数据库等'],
+  ].map(([l,v,h])=>`<div class="card"><div class="label">${l}</div><div class="value">${v}</div><div class="hint">${h}</div></div>`).join('');
+  drawChart(d.series||[]);
+  const max=Math.max(1,...(d.countries||[]).map(c=>c.ips));
+  $('countryNote').textContent=includeQB?'按 IP 数排序，含 qB 对端':'按访客 IP 数排序，不含 qB 对端';
+  $('topCountries').innerHTML=(d.countries||[]).map(c=>`
+    <div class="bar-row"><div>${flag(c.country_code)} ${esc(c.country)}</div>
+    <div class="bar"><i style="width:${Math.round(c.ips/max*100)}%"></i></div>
+    <div class="num">${c.ips} 个 IP · ${fmtBytes(c.bytes_up+c.bytes_down)}</div></div>`).join('')||'<div class="muted">暂无记录</div>';
+  $('topServices').innerHTML=(d.services||[]).slice(0,8).map(s=>`
+    <div class="bar-row clickable" data-port="${s.local_port}" data-proto="${s.proto}"><div>${esc(serviceName(s.local_port,s.class,s.name))}${serviceTag(s.class)}</div>
+    <div class="muted mono">${s.local_port}/${s.proto}</div>
+    <div class="num">${s.ips} 个 IP · ${fmtBytes(s.bytes_up+s.bytes_down)}</div></div>`).join('')||'<div class="muted">暂无记录</div>';
+  bindServiceRows($('topServices'));
+  $('retention').textContent=`分钟级明细保留 ${d.retention.minute_days} 天 · 小时级保留 ${d.retention.hour_days} 天 · 天级保留 ${d.retention.day_days} 天 · 数据库上限 ${d.retention.max_db_mb>0?d.retention.max_db_mb+' MB':'不设'} · 当前数据库 ${d.db_mb.toFixed(1)} MB`+(d.geo_updated?` · 国家库更新于 ${new Date(d.geo_updated*1000).toLocaleString('zh-CN',{hour12:false})}（每 12 小时自动热更新）`:'');
+  $('exportBtn').href=`/api/export.csv?days=${days}`;
+}
+
+function drawChart(series){
+  const svg=$('chart');
+  if(!series.length){svg.innerHTML='<text x="20" y="90" fill="#5c666b">暂无数据</text>';return}
+  const max=Math.max(1,...series.map(p=>Math.max(p.bytes_up,p.bytes_down,p.lan_bytes_up||0,p.lan_bytes_down||0)));
+  const line=key=>series.map((p,i)=>`${(i/Math.max(1,series.length-1)*900).toFixed(1)},${(170-p[key]/max*160).toFixed(1)}`).join(' ');
+  svg.innerHTML=`<polyline fill="none" stroke="#159A8C" stroke-width="2" points="${line('bytes_down')}"/>
+    <polyline fill="none" stroke="#E63A2E" stroke-width="2" points="${line('bytes_up')}"/>
+    <polyline fill="none" stroke="#2dd4bf" stroke-width="1.5" stroke-dasharray="5 4" points="${line('lan_bytes_up')}"/>
+    <polyline fill="none" stroke="#8aa3b2" stroke-width="1.5" stroke-dasharray="5 4" points="${line('lan_bytes_down')}"/>`;
+}
+
+function shortPorts(s){const a=String(s||'').split(',').filter(Boolean).map(p=>serviceNames[p]?`${p}(${serviceNames[p]})`:p);return a.length>8?a.slice(0,8).join(',')+` 等${a.length}个端口`:a.join(',');}
+async function loadIPs(){
+  const q=encodeURIComponent($('ipSearch').value.trim());
+  const rows=await getJSON(`/api/ips?days=${days}&q=${q}&class=${ipClass}&limit=200`);
+  $('ipRows').innerHTML=rows.map(r=>`<tr class="clickable" data-ip="${esc(r.remote_ip)}">
+    <td class="mono">${esc(r.remote_ip)}</td>
+    <td>${flag(r.country_code)} ${esc(r.country)} ${esc(r.region)} ${esc(r.city)}<br><span class="muted">${esc(r.isp)}</span></td>
+    <td class="mono">${esc(shortPorts(r.ports))}</td><td>${fmtBytes(r.bytes_up)}</td><td>${fmtBytes(r.bytes_down)}</td>
+    <td>${r.conns}</td><td>${fmtTime(r.last_seen)}</td><td>${classTag(r)}</td></tr>`).join('')
+    ||'<tr><td colspan="8" class="muted">暂无记录</td></tr>';
+  document.querySelectorAll('#ipRows tr.clickable').forEach(tr=>tr.onclick=()=>loadDetail(tr.dataset.ip));
+}
+
+async function loadDetail(ip){
+  const d=await getJSON(`/api/ip?ip=${encodeURIComponent(ip)}&days=365`);
+  const r=d.ip, box=$('detail');
+  box.classList.remove('hidden');
+  box.innerHTML=`<h2 class="mono">${esc(r.remote_ip)}</h2>
+    <div class="note">${flag(r.country_code)} ${esc(r.country)} ${esc(r.region)} ${esc(r.city)} · ${esc(r.isp)} · 前缀 ${esc(r.prefix)}</div>
+    <div class="kv">
+      <div><div class="label">总上传</div><div class="value">${fmtBytes(r.bytes_up)}</div></div>
+      <div><div class="label">总下载</div><div class="value">${fmtBytes(r.bytes_down)}</div></div>
+      <div><div class="label">连接</div><div class="value">${r.conns}</div></div>
+      <div><div class="label">首次出现</div><div class="value" style="font-size:15px">${fmtTime(r.first_seen)}</div></div>
+      <div><div class="label">最近出现</div><div class="value" style="font-size:15px">${fmtTime(r.last_seen)}</div></div>
+    </div>
+    <table><thead><tr><th>访问的服务</th><th>端口</th><th>上传</th><th>下载</th><th>连接尝试</th></tr></thead>
+    <tbody>${(d.services||[]).map(s=>`<tr><td>${esc(serviceName(s.local_port,s.class,s.name))}${serviceTag(s.class)}</td><td class="mono">${s.local_port}/${s.proto}</td>
+      <td>${fmtBytes(s.bytes_up)}</td><td>${fmtBytes(s.bytes_down)}</td><td>${s.syns}</td></tr>`).join('')}</tbody></table>`;
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+async function loadCountries(){
+  const rows=await getJSON(`/api/countries?days=${days}&qb=${includeQB?1:0}`);
+  $('countryRows').innerHTML=rows.map(c=>`<tr><td>${flag(c.country_code)} ${esc(c.country)} <span class="muted">${esc(c.country_code)}</span></td>
+    <td>${c.ips}</td><td>${fmtBytes(c.bytes_up)}</td><td>${fmtBytes(c.bytes_down)}</td><td>${c.conns}</td></tr>`).join('')
+    ||'<tr><td colspan="5" class="muted">暂无记录</td></tr>';
+}
+
+async function loadServices(){
+  const d=await getJSON(`/api/services?days=${days}`);
+  serviceNames=d.names||serviceNames;
+  $('serviceRows').innerHTML=(d.services||[]).map(s=>`<tr class="clickable" data-port="${s.local_port}" data-proto="${s.proto}">
+    <td>${esc(serviceName(s.local_port,s.class,s.name))}${serviceTag(s.class)}${mgmtPorts.includes(s.local_port)?' <span class="tag scan">管理端口</span>':''}</td>
+    <td class="mono">${s.local_port}/${s.proto}</td><td>${s.ips}</td>
+    <td>${fmtBytes(s.bytes_up)}</td><td>${fmtBytes(s.bytes_down)}</td><td>${s.syns}</td></tr>`).join('')
+    ||'<tr><td colspan="6" class="muted">暂无记录</td></tr>';
+  bindServiceRows($('serviceRows'));
+}
+
+async function loadCurrent(){
+  const rows=await getJSON('/api/current');
+  $('currentRows').innerHTML=rows.map(r=>`<tr><td class="mono">${esc(r.remote_ip)}:${r.remote_port}</td>
+    <td class="mono">${r.local_port}</td><td>${r.proto}</td><td>${fmtBytes(r.bytes_up)}</td>
+    <td>${fmtBytes(r.bytes_down)}</td><td>${fmtTime(r.last_seen)}</td><td>${classTag(r)}</td></tr>`).join('')
+    ||'<tr><td colspan="7" class="muted">当前没有活跃连接</td></tr>';
+}
+
+const loaders={overview:loadOverview,ips:loadIPs,countries:loadCountries,services:loadServices,current:loadCurrent};
+let tab='overview';
+function refresh(){loaders[tab]().catch(e=>console.error(e))}
+$('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  tab=b.dataset.tab;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  for(const name of Object.keys(loaders))$('tab-'+name).classList.toggle('hidden',name!==tab);
+  refresh();
+});
+$('range').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  days=+b.dataset.days;
+  document.querySelectorAll('#range button').forEach(x=>x.classList.toggle('on',x===b));
+  refresh();
+});
+$('qbToggle').onclick=()=>{includeQB=!includeQB;$('qbToggle').classList.toggle('on',includeQB);refresh()};
+$('classSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  ipClass=b.dataset.class;
+  document.querySelectorAll('#classSeg button').forEach(x=>x.classList.toggle('on',x===b));
+  loadIPs();
+});
+let searchTimer;$('ipSearch').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(loadIPs,300)});
+
+$('eq').innerHTML=Array.from({length:40},(_,i)=>`<i style="animation-delay:${(i*0.07).toFixed(2)}s;animation-duration:${(0.8+(i%5)*0.13).toFixed(2)}s"></i>`).join('');
+function bindServiceRows(root){
+  root.querySelectorAll('[data-port]').forEach(el=>el.onclick=()=>loadServiceDetail(el.dataset.port,el.dataset.proto));
+}
+async function loadServiceDetail(port,proto){
+  const d=await getJSON(`/api/service?port=${port}&proto=${proto}&days=${days}`);
+  const box=$('svcDetail');
+  const className={visitor:'访客',lan:'内网',qb:'qB 对端'};
+  box.classList.remove('hidden');
+  box.innerHTML=`<h2>${esc(d.name||('端口 '+d.local_port))} <span class="mono muted">${d.local_port}/${d.proto}</span></h2>
+    <div class="note">最近 ${days===1?'今天':days+' 天'} · 点其他服务行切换</div>
+    <div class="kv">${(d.classes||[]).map(c=>`<div><div class="label">${className[c.class]||esc(c.class)}</div>
+      <div class="value">${c.ips} 个 IP</div><div class="hint">↑ ${fmtBytes(c.bytes_up)} · ↓ ${fmtBytes(c.bytes_down)} · ${c.conns} 连接</div></div>`).join('')
+      ||'<div><div class="label">暂无流量</div><div class="value">0 个 IP</div></div>'}</div>
+    <table><thead><tr><th>最近访问 IP</th><th>归属地</th><th>上传</th><th>下载</th><th>连接</th><th>最近出现</th><th>类型</th></tr></thead>
+    <tbody>${(d.recent_ips||[]).map(r=>`<tr><td class="mono">${esc(r.remote_ip)}</td>
+      <td>${flag(r.country_code)} ${esc(r.country)} ${esc(r.region)} ${esc(r.city)}<br><span class="muted">${esc(r.isp)}</span></td>
+      <td>${fmtBytes(r.bytes_up)}</td><td>${fmtBytes(r.bytes_down)}</td><td>${r.conns}</td>
+      <td>${fmtTime(r.last_seen)}</td><td>${classTag(r)}</td></tr>`).join('')
+      ||'<tr><td colspan="7" class="muted">暂无记录</td></tr>'}</tbody></table>`;
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function applyThemeStyle(){
+  const blur=+$('blurRange').value, op=+$('opacityRange').value;
+  const bg=$('themeBg'), veil=$('themeVeil');
+  const media=bg.querySelector('video,img');
+  if(media){media.style.filter=`blur(${blur}px) saturate(1.12)`;media.style.opacity=op/100;}
+  // Veil: cream gradient, dense on the left (text side), fading right.
+  // Higher background concentration -> thinner veil. Small screens get
+  // a stronger veil so text stays readable over the artwork.
+  const small=window.matchMedia('(max-width:900px)').matches;
+  const k=(1.12-op/100)*(small?1.25:1);
+  const a=v=>Math.min(.97,Math.max(.04,v*k)).toFixed(3);
+  veil.style.background=`linear-gradient(90deg,rgba(239,234,224,${a(.92)}) 22%,rgba(239,234,224,${a(.55)}) 58%,rgba(239,234,224,${a(.18)}) 88%)`;
+  try{localStorage.setItem('gb-blur',blur);localStorage.setItem('gb-opacity',op)}catch(e){}
+}
+async function loadTheme(){
+  try{const d=await getJSON('/api/theme');
+    if(d.present){
+      $('themeBg').innerHTML=d.video?`<video src="/theme-media?t=${Date.now()}" autoplay muted loop playsinline></video>`:`<img src="/theme-media?t=${Date.now()}" alt="">`;
+      $('themeBg').style.display='block';$('themeVeil').style.display='block';
+      $('themeDel').classList.remove('hidden');
+      $('themeSliders').classList.remove('hidden');
+      try{
+        const b=localStorage.getItem('gb-blur'),o=localStorage.getItem('gb-opacity');
+        if(b!==null)$('blurRange').value=b;
+        if(o!==null)$('opacityRange').value=o;
+      }catch(e){}
+      applyThemeStyle();
+    }else{
+      $('themeBg').style.display='none';$('themeVeil').style.display='none';
+      $('themeDel').classList.add('hidden');$('themeSliders').classList.add('hidden');
+    }
+  }catch(e){}
+}
+$('blurRange').addEventListener('input',applyThemeStyle);
+$('opacityRange').addEventListener('input',applyThemeStyle);
+window.addEventListener('resize',()=>{if($('themeVeil').style.display==='block')applyThemeStyle()});
+$('themeBtn').onclick=()=>$('themeFile').click();
+$('themeFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const fd=new FormData();fd.append('file',f);
+  const r=await fetch('/api/theme',{method:'POST',body:fd});
+  if(r.ok){loadTheme()}else{alert(await r.text())}
+  e.target.value='';
+});
+$('themeDel').onclick=async()=>{await fetch('/api/theme',{method:'DELETE'});location.reload()};
+loadTheme();
+refresh();setInterval(()=>{if(tab==='overview'||tab==='current')refresh()},30000);
+</script>
+</body>
+</html>
